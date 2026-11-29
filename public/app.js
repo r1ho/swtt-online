@@ -282,8 +282,86 @@
     });
   }
 
+  class NativeSocket {
+    constructor() {
+      this.url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+      this.handlers = new Map();
+      this.acks = new Map();
+      this.queue = [];
+      this.ackSeq = 0;
+      this.connected = false;
+      this.ws = null;
+      this.reconnectTimer = null;
+      this.connect();
+    }
+
+    on(event, handler) {
+      this.handlers.set(event, handler);
+      if (event === 'connect' && this.connected) setTimeout(handler, 0);
+    }
+
+    emit(event, payload, ack) {
+      const message = { event, data: payload ?? null };
+      if (typeof ack === 'function') {
+        this.ackSeq += 1;
+        message.ack = this.ackSeq;
+        this.acks.set(String(this.ackSeq), ack);
+      }
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify(message));
+      } else {
+        this.queue.push(message);
+      }
+    }
+
+    connect() {
+      if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
+      this.ws = new WebSocket(this.url);
+      this.ws.addEventListener('open', () => {
+        this.connected = true;
+        for (const message of this.queue.splice(0)) this.ws.send(JSON.stringify(message));
+        const handler = this.handlers.get('connect');
+        if (handler) handler();
+      });
+      this.ws.addEventListener('message', (event) => {
+        let message;
+        try {
+          message = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (message.ack != null) {
+          const callback = this.acks.get(String(message.ack));
+          this.acks.delete(String(message.ack));
+          if (callback) callback(message.data);
+          return;
+        }
+        const handler = this.handlers.get(message.event);
+        if (handler) handler(message.data);
+      });
+      this.ws.addEventListener('close', () => {
+        const wasConnected = this.connected;
+        this.connected = false;
+        this.ws = null;
+        if (wasConnected) {
+          const handler = this.handlers.get('disconnect');
+          if (handler) handler();
+        }
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = setTimeout(() => this.connect(), 1200);
+      });
+    }
+  }
+
+  function createSocket() {
+    if (typeof window.io === 'function') {
+      return window.io({ transports: ['websocket', 'polling'] });
+    }
+    return new NativeSocket();
+  }
+
   function setupSocket() {
-    app.socket = io({ transports: ['websocket', 'polling'] });
+    app.socket = createSocket();
 
     app.socket.on('connect', () => {
       if (app.session) rejoinRoom();

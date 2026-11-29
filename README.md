@@ -52,6 +52,20 @@ npm start
 - 房间状态保存在服务器内存中；服务器重启后房间会消失。
 - 规则手册、机会/命运卡、赞助道具卡均使用工作区原图，并在游戏内按原效果结算。
 
+## 免费发布到 Cloudflare Workers
+
+Cloudflare Workers 版本使用原生 WebSocket + Durable Objects，免费 Workers 计划即可运行：
+
+```bash
+npx wrangler login
+npx wrangler deploy
+```
+
+部署后会得到 `https://swtt-online.<你的子域>.workers.dev` 地址。`worker.js` 与 `wrangler.toml` 是 Cloudflare 入口；`server.js` 仍保留用于本地 Node 运行。
+
+- 本地开发：`npm run cf:dev`
+- 正式部署：`npx wrangler deploy`
+
 ## 免费发布到 Render
 
 仓库已包含 `render.yaml`：

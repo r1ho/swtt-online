@@ -19,11 +19,17 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const now = () => Date.now();
 
 function randomInt(min, max) {
-  return crypto.randomInt(min, max + 1);
+  if (crypto.randomInt) return crypto.randomInt(min, max + 1);
+  const values = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(values);
+  return min + (values[0] % (max - min + 1));
 }
 
 function makeId(bytes = 12) {
-  return crypto.randomBytes(bytes).toString('base64url');
+  const data = crypto.randomBytes
+    ? crypto.randomBytes(bytes)
+    : globalThis.crypto.getRandomValues(new Uint8Array(bytes));
+  return Buffer.from(data).toString('base64url');
 }
 
 function shuffle(list) {

@@ -163,7 +163,7 @@ button:disabled {
 .landing-bg {
   position: absolute;
   inset: -40px;
-  background-image: url("/assets/board.webp");
+  background-image: url("/assets/board.webp?v=opt1");
   background-size: cover;
   background-position: center;
   filter: blur(7px) saturate(1.05);

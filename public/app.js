@@ -1425,8 +1425,8 @@
     openModal(`
       <div class="modal-title">规则手册</div>
       <div class="rules-scroll">
-        <img src="/assets/rules/rule1.jpg" alt="规则手册 1">
-        <img src="/assets/rules/rule2.jpg" alt="规则手册 2">
+        <img src="/assets/rules/rule1.jpg?v=opt1" alt="规则手册 1">
+        <img src="/assets/rules/rule2.jpg?v=opt1" alt="规则手册 2">
       </div>
       <div class="modal-actions">
         <button class="ghost-btn" data-close-modal type="button">关闭</button>

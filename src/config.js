@@ -4,8 +4,8 @@ const CHARACTERS = [
   {
     key: 'yunshuimu',
     name: '云水母',
-    avatar: '/assets/avatars/yunshuimu.webp?v=beige2',
-    cardImage: '/assets/characters/yunshuimu.jpg',
+    avatar: '/assets/avatars/yunshuimu.webp?v=opt1',
+    cardImage: '/assets/characters/yunshuimu.jpg?v=opt1',
     gender: 'male',
     country: '中华台北',
     language: '中文',
@@ -20,8 +20,8 @@ const CHARACTERS = [
   {
     key: 'bulugui',
     name: '布鲁龟',
-    avatar: '/assets/avatars/bulugui.webp?v=beige2',
-    cardImage: '/assets/characters/bulugui.jpg',
+    avatar: '/assets/avatars/bulugui.webp?v=opt1',
+    cardImage: '/assets/characters/bulugui.jpg?v=opt1',
     gender: 'female',
     country: '巴西',
     language: '葡萄牙语',
@@ -36,8 +36,8 @@ const CHARACTERS = [
   {
     key: 'zhangbenzhiyao',
     name: '张本智鳐',
-    avatar: '/assets/avatars/zhangbenzhiyao.webp?v=beige2',
-    cardImage: '/assets/characters/zhangbenzhiyao.jpg',
+    avatar: '/assets/avatars/zhangbenzhiyao.webp?v=opt1',
+    cardImage: '/assets/characters/zhangbenzhiyao.jpg?v=opt1',
     gender: 'male',
     country: '日本',
     language: '日语',
@@ -52,8 +52,8 @@ const CHARACTERS = [
   {
     key: 'zhangbenmeiyao',
     name: '张本美鳐',
-    avatar: '/assets/avatars/zhangbenmeiyao.webp?v=beige2',
-    cardImage: '/assets/characters/zhangbenmeiyao.jpg',
+    avatar: '/assets/avatars/zhangbenmeiyao.webp?v=opt1',
+    cardImage: '/assets/characters/zhangbenmeiyao.jpg?v=opt1',
     gender: 'female',
     country: '日本',
     language: '日语',
@@ -68,8 +68,8 @@ const CHARACTERS = [
   {
     key: 'aolikeyou',
     name: '艾利克鱿',
-    avatar: '/assets/avatars/aolikeyou.webp?v=beige2',
-    cardImage: '/assets/characters/aolikeyou.jpg',
+    avatar: '/assets/avatars/aolikeyou.webp?v=opt1',
+    cardImage: '/assets/characters/aolikeyou.jpg?v=opt1',
     gender: 'male',
     country: '法国',
     language: '法语',
@@ -84,8 +84,8 @@ const CHARACTERS = [
   {
     key: 'feilikeyou',
     name: '菲利克鱿',
-    avatar: '/assets/avatars/feilikeyou.webp?v=beige2',
-    cardImage: '/assets/characters/feilikeyou.jpg',
+    avatar: '/assets/avatars/feilikeyou.webp?v=opt1',
+    cardImage: '/assets/characters/feilikeyou.jpg?v=opt1',
     gender: 'male',
     country: '法国',
     language: '法语',
@@ -100,8 +100,8 @@ const CHARACTERS = [
   {
     key: 'tunlusi',
     name: '豚鲁斯',
-    avatar: '/assets/avatars/tunlusi.webp?v=beige2',
-    cardImage: '/assets/characters/tunlusi.jpg',
+    avatar: '/assets/avatars/tunlusi.webp?v=opt1',
+    cardImage: '/assets/characters/tunlusi.jpg?v=opt1',
     gender: 'male',
     country: '瑞典',
     language: '瑞典语',
@@ -115,8 +115,8 @@ const CHARACTERS = [
   {
     key: 'yuguogui',
     name: '雨果龟',
-    avatar: '/assets/avatars/yuguogui.webp?v=beige2',
-    cardImage: '/assets/characters/yuguogui.jpg',
+    avatar: '/assets/avatars/yuguogui.webp?v=opt1',
+    cardImage: '/assets/characters/yuguogui.jpg?v=opt1',
     gender: 'male',
     country: '巴西',
     language: '葡萄牙语',
@@ -273,111 +273,111 @@ const TILES = [
 const CARDS = {
   chance: [
     {
-      key: 'ttr', name: 'TTR', deck: 'chance', image: '/assets/cards/jihui/ttr.jpg',
+      key: 'ttr', name: 'TTR', deck: 'chance', image: '/assets/cards/jihui/ttr.jpg?v=opt1',
       desc: '掷骰子，点数≤3积分+200，否则积分-200。',
     },
     {
-      key: 'pingshu', name: '乒超', deck: 'chance', image: '/assets/cards/jihui/pingshu.jpg', persistent: true,
+      key: 'pingshu', name: '乒超', deck: 'chance', image: '/assets/cards/jihui/pingshu.jpg?v=opt1', persistent: true,
       desc: '之后每次到达中国大陆，掷骰子积分+点数×10；掷到6时此卡不再生效。',
     },
     {
-      key: 'jiefu', name: '劫富济贫', deck: 'chance', image: '/assets/cards/jihui/jiefu.jpg',
+      key: 'jiefu', name: '劫富济贫', deck: 'chance', image: '/assets/cards/jihui/jiefu.jpg?v=opt1',
       desc: '顺时针距你最近的玩家中，积分高者支付积分低者500积分。',
     },
     {
-      key: 'qizong', name: '器宗', deck: 'chance', image: '/assets/cards/jihui/qizong.jpg',
+      key: 'qizong', name: '器宗', deck: 'chance', image: '/assets/cards/jihui/qizong.jpg?v=opt1',
       desc: '掷骰子，奇数积分+200，偶数积分-200。',
     },
     {
-      key: 'duilian', name: '对练', deck: 'chance', image: '/assets/cards/jihui/duilian.jpg',
+      key: 'duilian', name: '对练', deck: 'chance', image: '/assets/cards/jihui/duilian.jpg?v=opt1',
       desc: '若离你最近的玩家是云水母，你积分-500（不对云水母生效）；否则积分+500。',
     },
     {
-      key: 'tuisai', name: '战略退赛', deck: 'chance', image: '/assets/cards/jihui/tuisai.jpg',
+      key: 'tuisai', name: '战略退赛', deck: 'chance', image: '/assets/cards/jihui/tuisai.jpg?v=opt1',
       desc: '支付200积分，并自行决定6及以内前进步数。',
     },
     {
-      key: 'chouqian', name: '抽签嘉宾', deck: 'chance', image: '/assets/cards/jihui/chouqian.jpg',
+      key: 'chouqian', name: '抽签嘉宾', deck: 'chance', image: '/assets/cards/jihui/chouqian.jpg?v=opt1',
       desc: '指定另一名玩家掷骰子，点数≥4该玩家+200，否则该玩家-200。',
     },
     {
-      key: 'meiyou', name: '没有陪练', deck: 'chance', image: '/assets/cards/jihui/meiyou.jpg',
+      key: 'meiyou', name: '没有陪练', deck: 'chance', image: '/assets/cards/jihui/meiyou.jpg?v=opt1',
       desc: '若前后三步内有其他玩家，双方各+150；否则你-100。',
     },
     {
-      key: 'michelin', name: '米其林', deck: 'chance', image: '/assets/cards/jihui/michelin.jpg', persistent: true,
+      key: 'michelin', name: '米其林', deck: 'chance', image: '/assets/cards/jihui/michelin.jpg?v=opt1', persistent: true,
       desc: '之后每到达一处地点积分+20；到达金奈时此卡不再生效。',
     },
     {
-      key: 'ganfeiji', name: '赶飞机', deck: 'chance', image: '/assets/cards/jihui/ganfeiji.jpg',
+      key: 'ganfeiji', name: '赶飞机', deck: 'chance', image: '/assets/cards/jihui/ganfeiji.jpg?v=opt1',
       desc: '掷骰子，点数≥3积分+200，否则积分-200。',
     },
   ],
   fate: [
     {
-      key: 'toubaiwa', name: '偷白袜', deck: 'fate', image: '/assets/cards/mingyun/toubaiwa.jpg',
+      key: 'toubaiwa', name: '偷白袜', deck: 'fate', image: '/assets/cards/mingyun/toubaiwa.jpg?v=opt1',
       desc: '积分-200（仅对男性角色生效）。',
     },
     {
-      key: 'fanancai', name: '发难财', deck: 'fate', image: '/assets/cards/mingyun/fanancai.jpg',
+      key: 'fanancai', name: '发难财', deck: 'fate', image: '/assets/cards/mingyun/fanancai.jpg?v=opt1',
       desc: '掷骰子，点数≥5时积分+1000。',
     },
     {
-      key: 'dazuoqian', name: '大做签', deck: 'fate', image: '/assets/cards/mingyun/dazuoqian.jpg',
+      key: 'dazuoqian', name: '大做签', deck: 'fate', image: '/assets/cards/mingyun/dazuoqian.jpg?v=opt1',
       desc: '持有积分≥4000时-250，否则-500；张本智鳐无条件-500。',
     },
     {
-      key: 'youzou', name: '游走', deck: 'fate', image: '/assets/cards/mingyun/youzou.jpg',
+      key: 'youzou', name: '游走', deck: 'fate', image: '/assets/cards/mingyun/youzou.jpg?v=opt1',
       desc: '当前积分≤2500时不变，否则积分-500。',
     },
     {
-      key: 'baozhong', name: '爆种', deck: 'fate', image: '/assets/cards/mingyun/baozhong.jpg',
+      key: 'baozhong', name: '爆种', deck: 'fate', image: '/assets/cards/mingyun/baozhong.jpg?v=opt1',
       desc: '积分+1000。',
     },
     {
-      key: 'jianmianhui', name: '球员见面会', deck: 'fate', image: '/assets/cards/mingyun/jianmianhui.jpg',
+      key: 'jianmianhui', name: '球员见面会', deck: 'fate', image: '/assets/cards/mingyun/jianmianhui.jpg?v=opt1',
       desc: '积分-200。',
     },
     {
-      key: 'jifenshixiao', name: '积分失效', deck: 'fate', image: '/assets/cards/mingyun/jifenshixiao.jpg',
+      key: 'jifenshixiao', name: '积分失效', deck: 'fate', image: '/assets/cards/mingyun/jifenshixiao.jpg?v=opt1',
       desc: '失去你持有的、离你所在地最近的一站奖杯。',
     },
     {
-      key: 'zushuangda', name: '组双打', deck: 'fate', image: '/assets/cards/mingyun/zushuangda.jpg',
+      key: 'zushuangda', name: '组双打', deck: 'fate', image: '/assets/cards/mingyun/zushuangda.jpg?v=opt1',
       desc: '指定另一名玩家一起掷骰子，点数相同双方各+500。',
     },
     {
-      key: 'chudifantan', name: '触底反弹', deck: 'fate', image: '/assets/cards/mingyun/chudifantan.jpg',
+      key: 'chudifantan', name: '触底反弹', deck: 'fate', image: '/assets/cards/mingyun/chudifantan.jpg?v=opt1',
       desc: '当前积分≤2000时，积分+500。',
     },
     {
-      key: 'caifang', name: '采访', deck: 'fate', image: '/assets/cards/mingyun/caifang.jpg',
+      key: 'caifang', name: '采访', deck: 'fate', image: '/assets/cards/mingyun/caifang.jpg?v=opt1',
       desc: '若你持有奖杯的赛事地官方语言为英语或你的母语，积分+200。',
     },
   ],
   item: [
     {
-      key: 'jiahuo', name: '嫁祸', deck: 'item', image: '/assets/cards/daoju/jiahuo.jpg', persistent: true,
+      key: 'jiahuo', name: '嫁祸', deck: 'item', image: '/assets/cards/daoju/jiahuo.jpg?v=opt1', persistent: true,
       desc: '下一次需要支付积分时，可指定一人替你支付。',
     },
     {
-      key: 'jipiao', name: '机票', deck: 'item', image: '/assets/cards/daoju/jipiao.jpg',
+      key: 'jipiao', name: '机票', deck: 'item', image: '/assets/cards/daoju/jipiao.jpg?v=opt1',
       desc: '和任意一人互换位置，互换后双方所在地点效果皆会生效。',
     },
     {
-      key: 'xieyao', name: '泻药', deck: 'item', image: '/assets/cards/daoju/xieyao.jpg',
+      key: 'xieyao', name: '泻药', deck: 'item', image: '/assets/cards/daoju/xieyao.jpg?v=opt1',
       desc: '指定一名玩家，令其积分-500。',
     },
     {
-      key: 'fanshen', name: '翻身', deck: 'item', image: '/assets/cards/daoju/fanshen.jpg',
+      key: 'fanshen', name: '翻身', deck: 'item', image: '/assets/cards/daoju/fanshen.jpg?v=opt1',
       desc: '到达他人持有奖杯的赛事地时，令奖杯持有者支付你本应支付的积分。',
     },
     {
-      key: 'qingshen', name: '请神', deck: 'item', image: '/assets/cards/daoju/qingshen.jpg',
+      key: 'qingshen', name: '请神', deck: 'item', image: '/assets/cards/daoju/qingshen.jpg?v=opt1',
       desc: '若你持有所处赛事地的奖杯，获得对应积分。',
     },
     {
-      key: 'dunwu', name: '顿悟', deck: 'item', image: '/assets/cards/daoju/dunwu.jpg',
+      key: 'dunwu', name: '顿悟', deck: 'item', image: '/assets/cards/daoju/dunwu.jpg?v=opt1',
       desc: '免除一次积分扣除。',
     },
   ],
@@ -388,9 +388,9 @@ const CARD_BY_KEY = Object.fromEntries(
 );
 
 const PERSISTENT = {
-  pingshu: { key: 'pingshu', name: '乒超', image: '/assets/cards/jihui/pingshu.jpg' },
-  michelin: { key: 'michelin', name: '米其林', image: '/assets/cards/jihui/michelin.jpg' },
-  jiahuo: { key: 'jiahuo', name: '嫁祸', image: '/assets/cards/daoju/jiahuo.jpg' },
+  pingshu: { key: 'pingshu', name: '乒超', image: '/assets/cards/jihui/pingshu.jpg?v=opt1' },
+  michelin: { key: 'michelin', name: '米其林', image: '/assets/cards/jihui/michelin.jpg?v=opt1' },
+  jiahuo: { key: 'jiahuo', name: '嫁祸', image: '/assets/cards/daoju/jiahuo.jpg?v=opt1' },
 };
 
 module.exports = {

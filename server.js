@@ -3,6 +3,7 @@
 const path = require('path');
 const http = require('http');
 const express = require('express');
+const compression = require('compression');
 const { Server } = require('socket.io');
 const {
   CHARACTERS,
@@ -36,16 +37,15 @@ process.on('unhandledRejection', (error) => {
 });
 
 app.disable('x-powered-by');
+app.use(compression());
 app.use(express.json({ limit: '256kb' }));
 app.use(
   express.static(path.join(__dirname, 'public'), {
     maxAge: '7d',
     setHeaders(res, filePath) {
       const normalized = filePath.replace(/\\/g, '/');
-      if (normalized.includes('/assets/avatars/')) {
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-        res.setHeader('Pragma', 'no-cache');
-        res.setHeader('Expires', '0');
+      if (normalized.includes('/assets/')) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       } else if (filePath.endsWith('.html') || filePath.endsWith('app.js') || filePath.endsWith('styles.css')) {
         res.setHeader('Cache-Control', 'no-cache');
       }
@@ -54,7 +54,7 @@ app.use(
 );
 
 app.get('/api/config', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
   res.json({
     characters: CHARACTERS,
     tiles: TILES,

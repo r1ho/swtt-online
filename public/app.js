@@ -1692,24 +1692,13 @@
       clearToLanding();
       return;
     }
-    const isSpectator = Boolean(app.session?.spectator);
-    const playing = app.state.status === 'playing';
     confirmDialog(
       '离开房间',
-      isSpectator
+      app.session?.spectator
         ? '确定要离开观战吗？'
-        : playing ? '离开后本局视为退出比赛。' : '确定要离开房间吗？',
-      '继续',
-      () => {
-        confirmDialog(
-          '再次确认退出',
-          isSpectator
-            ? '再次确认退出观战？'
-            : playing ? '再次确认退出本局比赛？退出后无法恢复。' : '再次确认离开房间？',
-          '确认退出',
-          leaveRoom
-        );
-      }
+        : app.state.status === 'playing' ? '离开后本局视为退出比赛。' : '确定要离开房间吗？',
+      '确定',
+      leaveRoom
     );
   }
 
@@ -1730,15 +1719,8 @@
     confirmDialog(
       '结束并结算',
       '结算后本局立即结束，将按当前积分榜和奖牌榜产生最终排名。',
-      '继续',
-      () => {
-        confirmDialog(
-          '再次确认结算',
-          '确认立即结束本局并结算？结算后无法继续比赛。',
-          '确认结算',
-          () => app.socket.emit('game:finish')
-        );
-      }
+      '确定',
+      () => app.socket.emit('game:finish')
     );
   }
 

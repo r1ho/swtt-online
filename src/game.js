@@ -373,7 +373,7 @@ class Room {
       pointsRankings: this.status === 'ended' ? this.pointsRankings() : null,
       trophyRankings: this.status === 'ended' ? this.trophyRankings() : null,
       settlementHasLoans: this.loans.some((loan) => loan.settledAtSettlement),
-      logs: this.logs.slice(-40),
+      logs: this.logs.slice(-12),
       loans: this.loans.map((l) => ({ ...l })),
       bladeUsed: this.bladeUsed,
     };

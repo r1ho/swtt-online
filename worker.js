@@ -22,6 +22,13 @@ const jsonHeaders = {
   'Cache-Control': 'no-cache, must-revalidate',
 };
 
+if (typeof addEventListener === 'function') {
+  addEventListener('unhandledrejection', (event) => {
+    console.error('Unhandled rejection in Worker:', event.reason);
+    event.preventDefault();
+  });
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -62,45 +69,200 @@ export class GameRoom {
     this.sockets = new Map();
     this.roomSockets = new Map();
     this.socketSeq = 0;
+    this.persistTimer = null;
+    this.pendingStateTimers = new Map();
+    this.pendingStates = new Map();
     this.io = {
       to: (code) => ({
         emit: (event, payload) => this.broadcast(code, event, payload),
       }),
       sockets: { sockets: this.sockets },
     };
+    if (this.state?.blockConcurrencyWhile) {
+      this.state.blockConcurrencyWhile(async () => {
+        try {
+          await this.restoreRooms();
+        } catch (error) {
+          console.error('Room restore failed:', error);
+        }
+      });
+    }
+  }
+
+  serializeRoom(room) {
+    const data = {};
+    for (const key of [
+      'code',
+      'createdAt',
+      'status',
+      'hostId',
+      'turnIndex',
+      'round',
+      'phase',
+      'lastDice',
+      'lastMove',
+      'lastEffect',
+      'winnerIds',
+      'logs',
+      'loans',
+      'decks',
+      'bladeUsed',
+      'seq',
+    ]) {
+      data[key] = room[key];
+    }
+    data.players = room.players.map((player) => ({
+      ...player,
+      socketId: null,
+      online: false,
+      _disconnectTimer: null,
+      _hostTimer: null,
+    }));
+    data.spectators = room.spectators.map((spectator) => ({
+      ...spectator,
+      socketId: null,
+      online: false,
+      _disconnectTimer: null,
+    }));
+    data.activeBonds = [...room.activeBonds];
+    return data;
+  }
+
+  restoreRoom(data) {
+    const room = Object.assign(Object.create(Room.prototype), data);
+    room.io = this.io;
+    room.players = (data.players || []).map((player) => ({
+      ...player,
+      socketId: null,
+      online: false,
+      _disconnectTimer: null,
+      _hostTimer: null,
+    }));
+    room.spectators = (data.spectators || []).map((spectator) => ({
+      ...spectator,
+      socketId: null,
+      online: false,
+      _disconnectTimer: null,
+    }));
+    room.activeBonds = new Set(data.activeBonds || []);
+    room.autoRollTimer = null;
+    room._pendingResolve = null;
+    if (room.pending) {
+      room.pending = null;
+      room.log('房间恢复，未完成的操作已取消', 'info');
+    }
+    if (room.status === 'playing' && ['startRoll', 'rolling', 'resolving', 'ending'].includes(room.phase)) {
+      room.phase = 'awaitRoll';
+      room.lastDice = null;
+      room.lastMove = null;
+    }
+    return room;
+  }
+
+  async restoreRooms() {
+    if (!this.state?.storage) return;
+    const saved = await this.state.storage.get('rooms');
+    if (!Array.isArray(saved)) return;
+    for (const item of saved) {
+      if (!item?.code || !item.room) continue;
+      const room = this.restoreRoom(item.room);
+      this.rooms.set(room.code, room);
+      if (room.status === 'playing' && room.phase === 'awaitRoll') {
+        room.scheduleAutoRoll();
+      }
+    }
+  }
+
+  schedulePersist() {
+    if (this.persistTimer) return;
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      this.persistRooms().catch((error) => {
+        console.error('Room persist failed:', error);
+      });
+    }, 600);
+    this.persistTimer.unref?.();
+  }
+
+  async persistRooms() {
+    if (!this.state?.storage) return;
+    const data = [];
+    for (const [code, room] of this.rooms) {
+      data.push({ code, room: this.serializeRoom(room) });
+    }
+    await this.state.storage.put('rooms', data);
   }
 
   broadcast(code, event, payload) {
+    if (event === 'room:state') {
+      this.pendingStates.set(code, payload);
+      if (!this.pendingStateTimers.has(code)) {
+        const timer = setTimeout(() => {
+          this.pendingStateTimers.delete(code);
+          const next = this.pendingStates.get(code);
+          this.pendingStates.delete(code);
+          if (next) this.sendState(code, next);
+        }, 30);
+        timer.unref?.();
+        this.pendingStateTimers.set(code, timer);
+      }
+      this.schedulePersist();
+      return;
+    }
+    this.cancelStateBroadcast(code);
+    this.sendEvent(code, event, payload);
+    this.schedulePersist();
+  }
+
+  sendState(code, payload) {
+    this.sendEvent(code, 'room:state', payload);
+  }
+
+  sendEvent(code, event, payload) {
     const members = this.roomSockets.get(code);
     if (!members) return;
     for (const socket of members) socket.emit(event, payload);
   }
 
+  cancelStateBroadcast(code) {
+    const timer = this.pendingStateTimers.get(code);
+    if (timer) {
+      clearTimeout(timer);
+      this.pendingStateTimers.delete(code);
+    }
+    this.pendingStates.delete(code);
+  }
+
   async fetch(request) {
-    const url = new URL(request.url);
-    if (request.headers.get('Upgrade') === 'websocket' && url.pathname === '/ws') {
-      return this.acceptWebSocket();
+    try {
+      const url = new URL(request.url);
+      if (request.headers.get('Upgrade') === 'websocket' && url.pathname === '/ws') {
+        return this.acceptWebSocket();
+      }
+      if (url.pathname === '/healthz') {
+        return json({ ok: true, rooms: this.rooms.size });
+      }
+      if (url.pathname.startsWith('/api/rooms/')) {
+        const code = normalizeCode(decodeURIComponent(url.pathname.slice('/api/rooms/'.length)));
+        const room = this.rooms.get(code);
+        if (!room) return json({ error: '房间不存在' }, 404);
+        return json({
+          code,
+          status: room.status,
+          playerCount: room.players.length,
+          onlineCount: room.players.filter((p) => p.online).length,
+          spectatorCount: room.spectators.length,
+          spectatorLimit: 5,
+          maxPlayers: MAX_PLAYERS,
+          availableCharacters: room.availableCharacters(),
+          hostName: room.playerById(room.hostId)?.name || '',
+        });
+      }
+      return new Response('Not found', { status: 404 });
+    } catch (error) {
+      console.error('GameRoom fetch failed:', error);
+      return new Response('Room error', { status: 500 });
     }
-    if (url.pathname === '/healthz') {
-      return json({ ok: true, rooms: this.rooms.size });
-    }
-    if (url.pathname.startsWith('/api/rooms/')) {
-      const code = normalizeCode(decodeURIComponent(url.pathname.slice('/api/rooms/'.length)));
-      const room = this.rooms.get(code);
-      if (!room) return json({ error: '房间不存在' }, 404);
-      return json({
-        code,
-        status: room.status,
-        playerCount: room.players.length,
-        onlineCount: room.players.filter((p) => p.online).length,
-        spectatorCount: room.spectators.length,
-        spectatorLimit: 5,
-        maxPlayers: MAX_PLAYERS,
-        availableCharacters: room.availableCharacters(),
-        hostName: room.playerById(room.hostId)?.name || '',
-      });
-    }
-    return new Response('Not found', { status: 404 });
   }
 
   acceptWebSocket() {
@@ -478,6 +640,7 @@ export class GameRoom {
         if (room.players.length === 0) {
           this.rooms.delete(code);
           this.clearRoomCleanup(code);
+          this.schedulePersist();
         } else if (
           room.players.every((p) => !p.online) &&
           room.spectators.every((s) => !s.online)
@@ -627,10 +790,15 @@ export class GameRoom {
         player._disconnectTimer = setTimeout(() => {
           player._disconnectTimer = null;
           if (!player.online) {
-            room.forfeit(player.id);
+            try {
+              room.forfeit(player.id);
+            } catch (error) {
+              console.error('Disconnect forfeit failed:', error);
+            }
             if (room.players.length === 0) {
               this.rooms.delete(room.code);
               this.clearRoomCleanup(room.code);
+              this.schedulePersist();
             }
           }
         }, 60 * 1000);

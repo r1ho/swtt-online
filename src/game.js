@@ -1188,7 +1188,18 @@ class Room {
 
     if (this.status !== 'playing' || player.eliminated) return;
 
-    if (tile.kind === 'tournament' && !tile.noPurchase) {
+    const isPurchaseTile = tile.kind === 'tournament' && !tile.noPurchase;
+    // 人物羁绊先于购买奖杯判定，扣分后再决定是否还能购买
+    if (isPurchaseTile) {
+      await this.resolveCharacterBonds(player, depth);
+      if (this.status !== 'playing' || player.eliminated) return;
+      if (player.pos !== tile.id) {
+        this.broadcast();
+        return;
+      }
+    }
+
+    if (isPurchaseTile) {
       const owner = this.players.find((p) =>
         p.trophies.some((t) => t.tileId === tile.id) && !p.eliminated
       );
@@ -1284,7 +1295,7 @@ class Room {
       await this.drawItem(player);
     }
 
-    if (this.status === 'playing' && !player.eliminated) {
+    if (!isPurchaseTile && this.status === 'playing' && !player.eliminated) {
       await this.resolveCharacterBonds(player, depth);
     }
     this.broadcast();

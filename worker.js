@@ -135,6 +135,7 @@ export class GameRoom {
       ...player,
       socketId: null,
       online: false,
+      autoPlaying: false,
       _disconnectTimer: null,
       _hostTimer: null,
     }));

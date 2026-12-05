@@ -77,6 +77,9 @@ class Room {
     this.bladeUsed = false;
     this.activeBonds = new Set();
     this.autoRollTimer = null;
+    this.autoStepTimer = null;
+    this.autoResponseTimer = null;
+    this.autoResponseId = null;
     this.seq = 0;
     this.log(`${host.name} 创建了房间`, 'system');
   }
@@ -301,7 +304,10 @@ class Room {
     this.turnIndex = 0;
     this.phase = 'awaitRoll';
     const first = this.current;
-    if (first) first.turnStartTrophyTiles = first.trophies.map((t) => t.tileId);
+    if (first) {
+      first.autoPlaying = false;
+      first.turnStartTrophyTiles = first.trophies.map((t) => t.tileId);
+    }
     this.log(`出发顺序：${ordered.map((p) => p.name).join(' → ')}`, 'system');
     this.scheduleAutoRoll();
     this.broadcast();
@@ -414,12 +420,17 @@ class Room {
     if (this.pending) {
       throw new GameError('当前还有待处理的操作');
     }
+    const autoPlayer = this.playerById(playerId);
+    if (autoPlayer?.autoPlaying && !this.shouldShowAutoPrompt(spec)) {
+      return this.autoValueFor(spec, autoPlayer);
+    }
     const id = makeId(6);
     const promise = new Promise((resolve) => {
       this._pendingResolve = resolve;
     });
     this.pending = { id, playerId, ...spec };
     this.broadcast();
+    this.scheduleAutoRoll();
     return promise;
   }
 
@@ -432,6 +443,7 @@ class Room {
     this._pendingResolve = null;
     this.broadcast();
     if (resolve) resolve(value);
+    if (this.status === 'playing') this.scheduleAutoRoll();
   }
 
   cancelPending() {
@@ -563,6 +575,7 @@ class Room {
         this.phase = 'action';
         this.broadcast();
       }
+      this.scheduleAutoRoll();
     }
   }
 
@@ -619,6 +632,7 @@ class Room {
       this.lastDice = null;
       this.bladeUsed = false;
       candidate.turnsTaken += 1;
+      candidate.autoPlaying = false;
       candidate.turnStartTrophyTiles = candidate.trophies.map((t) => t.tileId);
       this.scheduleAutoRoll();
       this.broadcast();
@@ -633,27 +647,149 @@ class Room {
       clearTimeout(this.autoRollTimer);
       this.autoRollTimer = null;
     }
+    if (this.autoStepTimer) {
+      clearTimeout(this.autoStepTimer);
+      this.autoStepTimer = null;
+    }
+    if (this.autoResponseTimer) {
+      clearTimeout(this.autoResponseTimer);
+      this.autoResponseTimer = null;
+    }
+    this.autoResponseId = null;
   }
 
   scheduleAutoRoll() {
     this.clearAutoRoll();
-    if (this.status !== 'playing' || this.phase !== 'awaitRoll' || !this.current) return;
+    if (this.status !== 'playing' || !this.current) return;
+    if (this.current.autoPlaying) {
+      this.autoPlayStep();
+      return;
+    }
+    if (this.phase !== 'awaitRoll' && this.phase !== 'action' && !this.pending) return;
     const playerId = this.current.id;
     this.autoRollTimer = setTimeout(() => {
       this.autoRollTimer = null;
       if (
         this.status === 'playing' &&
-        this.phase === 'awaitRoll' &&
         this.current?.id === playerId &&
-        !this.pending
+        !this.current.autoPlaying
       ) {
         const player = this.playerById(playerId);
         if (!player || player.eliminated) return;
-        this.log(`${player.name} 30 秒未操作，系统自动掷骰`, 'system', playerId);
-        this.roll(playerId).catch((error) => console.error('Auto roll failed:', error));
+        player.autoPlaying = true;
+        this.log(`${player.name} 30 秒未操作，系统接管本回合`, 'system', playerId);
+        this.autoPlayStep();
       }
     }, 30 * 1000);
     this.autoRollTimer.unref?.();
+  }
+
+  shouldShowAutoPrompt(spec) {
+    if (spec.type === 'target') return true;
+    if (spec.type !== 'choice') return false;
+    return /翻身|嫁祸|顿悟/.test(spec.title || '');
+  }
+
+  autoValueFor(spec, player) {
+    switch (spec.type) {
+      case 'roll':
+        return 'roll';
+      case 'buy':
+      case 'defend':
+      case 'blade':
+      case 'loan':
+        return 'no';
+      case 'card':
+        return spec.options?.[0]?.value ?? 'ok';
+      case 'number':
+        return String(randomInt(1, 6));
+      case 'target': {
+        const others = (spec.options || []).filter(
+          (option) => option.value !== 'self' && option.value !== player.id
+        );
+        const pool = others.length ? others : spec.options || [];
+        return pool.length ? pool[randomInt(0, pool.length - 1)].value : null;
+      }
+      case 'choice': {
+        if (/翻身|嫁祸|顿悟/.test(spec.title || '')) return 'yes';
+        if (/请神/.test(spec.title || '')) return 'no';
+        const no = (spec.options || []).find((option) => option.value === 'no');
+        return no ? 'no' : spec.options?.[0]?.value ?? null;
+      }
+      case 'insolvency':
+        return player.trophies.length ? 'sell' : 'giveup';
+      case 'sellChoice': {
+        const trophy = [...player.trophies]
+          .sort((a, b) => this.trophySaleValue(a) - this.trophySaleValue(b))[0];
+        if (!trophy) return null;
+        return String(trophy.tileId);
+      }
+      case 'loanForm':
+        return null;
+      default:
+        return spec.options?.[0]?.value ?? null;
+    }
+  }
+
+  scheduleAutoResponse(pending) {
+    if (!pending || this.autoResponseId === pending.id) return;
+    if (this.autoResponseTimer) {
+      clearTimeout(this.autoResponseTimer);
+      this.autoResponseTimer = null;
+    }
+    this.autoResponseId = pending.id;
+    const delay = this.shouldShowAutoPrompt(pending) ? 1000 : 80;
+    this.autoResponseTimer = setTimeout(() => {
+      this.autoResponseTimer = null;
+      this.autoResponseId = null;
+      if (!this.pending || this.pending.id !== pending.id) return;
+      const player = this.playerById(pending.playerId);
+      if (!player) return;
+      try {
+        const value = this.autoValueFor(pending, player);
+        this.respond(pending.playerId, pending.id, value);
+      } catch (error) {
+        console.error('Auto response failed:', error);
+      }
+      if (this.status === 'playing' && this.current?.autoPlaying) {
+        this.scheduleAutoRoll();
+      }
+    }, delay);
+    this.autoResponseTimer.unref?.();
+  }
+
+  autoPlayStep() {
+    if (this.status !== 'playing' || !this.current?.autoPlaying) return;
+    const player = this.current;
+    if (this.pending) {
+      this.scheduleAutoResponse(this.pending);
+      return;
+    }
+    if (this.phase === 'awaitRoll') {
+      this.roll(player.id).catch((error) => {
+        console.error('Auto roll failed:', error);
+        this.scheduleAutoRoll();
+      });
+      return;
+    }
+    if (this.phase === 'action') {
+      this.autoStepTimer = setTimeout(() => {
+        this.autoStepTimer = null;
+        if (this.status === 'playing' && this.current?.id === player.id && this.current?.autoPlaying) {
+          this.endTurn(player.id).catch((error) => {
+            console.error('Auto end turn failed:', error);
+            this.scheduleAutoRoll();
+          });
+        }
+      }, 700);
+      this.autoStepTimer.unref?.();
+      return;
+    }
+    this.autoStepTimer = setTimeout(() => {
+      this.autoStepTimer = null;
+      this.autoPlayStep();
+    }, 800);
+    this.autoStepTimer.unref?.();
   }
 
   async endTurn(playerId) {
@@ -816,6 +952,36 @@ class Room {
   async raiseFunds(player, target) {
     if (!player || player.eliminated || this.status !== 'playing') return false;
     if (player.points >= target) return true;
+
+    if (player.autoPlaying) {
+      let guard = 0;
+      while (
+        this.status === 'playing' &&
+        !player.eliminated &&
+        player.points < target &&
+        guard < 30
+      ) {
+        guard += 1;
+        if (!player.trophies.length) {
+          this.log(`${player.name} 积分不足且无奖杯可卖，自动退出世排`, 'danger', player.id);
+          this.eliminate(player);
+          this.checkGameEnd();
+          return false;
+        }
+        const trophy = [...player.trophies].sort(
+          (a, b) => this.trophySaleValue(a) - this.trophySaleValue(b)
+        )[0];
+        const gained = this.sellTrophyInternal(player, trophy, false);
+        this.log(
+          `${player.name} 自动卖出 ${trophy.name}，获得 ${gained} 积分`,
+          'info',
+          player.id
+        );
+        this.broadcast();
+      }
+      return this.status === 'playing' && !player.eliminated && player.points >= target;
+    }
+
     let guard = 0;
     while (
       this.status === 'playing' &&
@@ -1508,6 +1674,7 @@ class Room {
   async charge(player, amount, options = {}) {
     amount = Math.max(0, Math.round(amount));
     if (!amount || player.eliminated || this.status !== 'playing') return 0;
+    const payeeName = options.recipient?.name || options.owner?.name || '对方';
     let payer = player;
 
     // 布鲁龟的羁绊：支付其他玩家时，最高一位由布鲁龟支付，其余零头由雨果龟支付。
@@ -1560,7 +1727,7 @@ class Room {
       const answer = await this.ask(payer.id, {
         type: 'choice',
         title: '顿悟',
-        message: `即将扣除 ${amount} 积分，是否使用「顿悟」免除？`,
+        message: `本次需支付给 ${payeeName} ${amount} 积分，是否使用「顿悟」免除？`,
         image: CARD_BY_KEY.dunwu.image,
         options: [
           { value: 'yes', label: '使用顿悟', tone: 'primary' },
@@ -1585,7 +1752,7 @@ class Room {
       const answer = await this.ask(payer.id, {
         type: 'choice',
         title: '翻身',
-        message: `${options.owner.name} 是本站奖杯持有者，是否使用「翻身」令其支付这笔积分？`,
+        message: `本次需支付给 ${payeeName} ${amount} 积分；${options.owner.name} 是本站奖杯持有者，是否使用「翻身」令其支付这笔积分？`,
         image: CARD_BY_KEY.fanshen.image,
         options: [
           { value: 'yes', label: '使用翻身', tone: 'primary' },
@@ -1624,7 +1791,7 @@ class Room {
       const useBlame = await this.ask(payer.id, {
         type: 'choice',
         title: '嫁祸 · 使用',
-        message: `你要向 ${options.owner.name} 支付 ${amount} 积分，是否使用「嫁祸」让其他玩家代付？`,
+        message: `本次需支付给 ${payeeName} ${amount} 积分，是否使用「嫁祸」让其他玩家代付？`,
         image: CARD_BY_KEY.jiahuo.image,
         options: [
           { value: 'yes', label: '使用嫁祸', tone: 'primary' },
@@ -2080,6 +2247,7 @@ class Room {
       'gain'
     );
     this.broadcast();
+    this.scheduleAutoRoll();
   }
 
   async useItem(playerId, uid, payload = {}) {
@@ -2198,6 +2366,7 @@ class Room {
       this.phase = 'action';
       this.broadcast();
       if (item.key === 'qingshen') await this.recheckPurchase(player);
+      this.scheduleAutoRoll();
     } catch (error) {
       this.phase = 'action';
       this.broadcast();
@@ -2214,6 +2383,7 @@ class Room {
     this.sellTrophyInternal(player, trophy, false);
     this.broadcast();
     await this.recheckPurchase(player);
+    this.scheduleAutoRoll();
   }
 
   async challengeBlade(playerId, targetId, amount) {
@@ -2268,6 +2438,7 @@ class Room {
       }
       this.phase = 'action';
       this.broadcast();
+      this.scheduleAutoRoll();
     } catch (error) {
       this.phase = 'action';
       this.broadcast();
@@ -2345,6 +2516,7 @@ class Room {
       this.phase = 'action';
       this.broadcast();
       await this.recheckPurchase(borrower);
+      this.scheduleAutoRoll();
     } catch (error) {
       this.phase = 'action';
       this.broadcast();
